@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var stdNonce = []byte("nonce=91703fdc2ef562e19fbdab0f58e42fe5")
@@ -48,13 +49,15 @@ func TestAssignFallbackRegionEnvironmentVariable(t *testing.T) {
 	os.Setenv("AWS_DEFAULT_REGION", "us-west-2")
 	os.Setenv("AWS_REGION", "us-east-2")
 
-	defaultRegionTarget := NewAwsAuthenticator()
+	defaultRegionTarget, err := NewAwsAuthenticator(t.Context())
+	require.NoError(t, err)
 
 	assert.Equal(t, "us-west-2", defaultRegionTarget.Region)
 
 	os.Unsetenv("AWS_DEFAULT_REGION")
 
-	regionTarget := NewAwsAuthenticator()
+	regionTarget, err := NewAwsAuthenticator(t.Context())
+	require.NoError(t, err)
 
 	assert.Equal(t, "us-east-2", regionTarget.Region)
 
@@ -64,7 +67,8 @@ func TestAssignFallbackRegionEnvironmentVariable(t *testing.T) {
 func TestNewAwsAuthenticatorWithRegion(t *testing.T) {
 	region := "us-east-2"
 
-	authenticator := NewAwsAuthenticatorWithRegion(region)
+	authenticator, err := NewAwsAuthenticatorWithRegion(t.Context(), region)
+	require.NoError(t, err)
 
 	assert.Equal(t, region, authenticator.Region)
 }

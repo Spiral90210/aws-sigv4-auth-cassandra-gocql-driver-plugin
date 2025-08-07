@@ -18,11 +18,12 @@
 package sigv4
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"time"
 
-	"github.com/aws/aws-sdk-go/aws/session"
+	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sigv4-auth-cassandra-gocql-driver-plugin/sigv4/internal"
 	"github.com/gocql/gocql"
 )
@@ -60,28 +61,44 @@ func getRegionEnvironment() string {
 
 // initializes authenticator with credentials loaded from AWS SDK's default credential provider chain.
 // region can be specified though environment variable or configuration.
-func NewAwsAuthenticator() AwsAuthenticator {
-	sess := session.Must(session.NewSession())
-	creds, _ := sess.Config.Credentials.Get()
+func NewAwsAuthenticator(ctx context.Context) (AwsAuthenticator, error) {
+	cfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		return AwsAuthenticator{}, err
+	}
+
+	creds, err := cfg.Credentials.Retrieve(context.Background())
+	if err != nil {
+		return AwsAuthenticator{}, err
+	}
 
 	return AwsAuthenticator{
 		Region:          getRegionEnvironment(),
 		AccessKeyId:     creds.AccessKeyID,
 		SecretAccessKey: creds.SecretAccessKey,
-		SessionToken:    creds.SessionToken}
+		SessionToken:    creds.SessionToken,
+	}, nil
 }
 
 // initializes authenticator with credentials loaded from AWS SDK's default credential provider chain.
 // region is accepted as an argument.
-func NewAwsAuthenticatorWithRegion(region string) AwsAuthenticator {
-	sess := session.Must(session.NewSession())
-	creds, _ := sess.Config.Credentials.Get()
+func NewAwsAuthenticatorWithRegion(ctx context.Context, region string) (AwsAuthenticator, error) {
+	cfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		return AwsAuthenticator{}, err
+	}
+
+	creds, err := cfg.Credentials.Retrieve(context.Background())
+	if err != nil {
+		return AwsAuthenticator{}, err
+	}
 
 	return AwsAuthenticator{
 		Region:          region,
 		AccessKeyId:     creds.AccessKeyID,
 		SecretAccessKey: creds.SecretAccessKey,
-		SessionToken:    creds.SessionToken}
+		SessionToken:    creds.SessionToken,
+	}, nil
 }
 
 // initializes authenticator with the provided region and credentials callback
